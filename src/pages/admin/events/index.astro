@@ -4,6 +4,7 @@ export const prerender = false;
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import { db, Event } from 'astro:db';
 import { nanoid } from 'nanoid';
+import { WORKSHOP_ID_PREFIX, parseLjubljanaLocal } from '../../../lib/eventKind';
 
 const session = Astro.cookies.get('admin-session');
 if (!session || session.value !== 'authenticated') {
@@ -13,7 +14,10 @@ if (!session || session.value !== 'authenticated') {
 // Handle form submission
 if (Astro.request.method === 'POST') {
   const formData = await Astro.request.formData();
-  const id = nanoid();
+  // Vrsta dogodka je zapisana v predponi ID-ja (glej lib/eventKind.ts)
+  const kind = formData.get('kind') === 'workshop' ? 'workshop' : 'dance';
+  const id = kind === 'workshop' ? `${WORKSHOP_ID_PREFIX}${nanoid(10)}` : nanoid();
+  const price = formData.get('price') ? Number(formData.get('price')) * 100 : null;
 
   await db.insert(Event).values({
     id,
@@ -21,9 +25,10 @@ if (Astro.request.method === 'POST') {
     titleEn: (formData.get('titleEn') as string) || null,
     descriptionSl: (formData.get('descriptionSl') as string) || null,
     descriptionEn: (formData.get('descriptionEn') as string) || null,
-    date: new Date(formData.get('date') as string),
+    date: parseLjubljanaLocal(formData.get('date') as string),
     location: formData.get('location') as string,
-    price: formData.get('price') ? Number(formData.get('price')) * 100 : null,
+    price,
+    onlinePrice: price, // spletno plačilo (Stripe) po isti ceni
     capacity: Number(formData.get('capacity')),
     imageUrl: (formData.get('imageUrl') as string) || null,
     isPublished: formData.get('isPublished') === 'on',
@@ -44,6 +49,13 @@ if (Astro.request.method === 'POST') {
     <h1 class="text-2xl font-heading text-gold mb-8">Nov dogodek</h1>
 
     <form method="POST" class="space-y-5">
+      <div>
+        <label class="block text-sm text-dark-300 mb-1.5">Vrsta dogodka *</label>
+        <select name="kind" class="w-full px-4 py-2.5 bg-dark-800 border border-dark-600 rounded-lg text-dark-50 focus:ring-2 focus:ring-primary-500 outline-none">
+          <option value="dance">Plesni večer (cena in mesta na par)</option>
+          <option value="workshop">Delavnica za otroke (cena in mesta na otroka)</option>
+        </select>
+      </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <label class="block text-sm text-dark-300 mb-1.5">Naziv (SL) *</label>
@@ -76,14 +88,14 @@ if (Astro.request.method === 'POST') {
           <input type="text" name="location" required class="w-full px-4 py-2.5 bg-dark-800 border border-dark-600 rounded-lg text-dark-50 focus:ring-2 focus:ring-primary-500 outline-none" />
         </div>
         <div>
-          <label class="block text-sm text-dark-300 mb-1.5">Cena (EUR/par)</label>
+          <label class="block text-sm text-dark-300 mb-1.5">Cena (EUR/par oz. otroka)</label>
           <input type="number" name="price" step="1" min="0" class="w-full px-4 py-2.5 bg-dark-800 border border-dark-600 rounded-lg text-dark-50 focus:ring-2 focus:ring-primary-500 outline-none" />
         </div>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label class="block text-sm text-dark-300 mb-1.5">Kapaciteta (parov) *</label>
+          <label class="block text-sm text-dark-300 mb-1.5">Kapaciteta (parov oz. otrok) *</label>
           <input type="number" name="capacity" min="1" required class="w-full px-4 py-2.5 bg-dark-800 border border-dark-600 rounded-lg text-dark-50 focus:ring-2 focus:ring-primary-500 outline-none" />
         </div>
         <div>

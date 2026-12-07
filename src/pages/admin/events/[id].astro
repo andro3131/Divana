@@ -1,6 +1,7 @@
 ---
 export const prerender = false;
 
+import { TZ } from '../../../lib/eventKind';
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import { db, Event, Reservation, eq, sql } from 'astro:db';
 
@@ -39,7 +40,7 @@ const paidPairs = reservations.filter((r) => r.paymentStatus === 'paid').reduce(
       <div>
         <h1 class="text-2xl font-heading text-gold mb-2">{event.titleSl}</h1>
         <div class="flex gap-4 text-dark-400 text-sm">
-          <span>{new Intl.DateTimeFormat('sl-SI', { dateStyle: 'long', timeStyle: 'short' }).format(event.date)}</span>
+          <span>{new Intl.DateTimeFormat('sl-SI', { timeZone: TZ, dateStyle: 'long', timeStyle: 'short' }).format(event.date)}</span>
           <span>{event.location}</span>
         </div>
       </div>
@@ -108,7 +109,7 @@ const paidPairs = reservations.filter((r) => r.paymentStatus === 'paid').reduce(
                 <td class="py-3 px-4 text-center text-primary-400 font-semibold">{res.numberOfPairs}</td>
                 <td class="py-3 px-4 text-dark-400 text-xs max-w-[200px] truncate">{res.message || '-'}</td>
                 <td class="py-3 px-4 text-dark-400 text-xs">
-                  {new Intl.DateTimeFormat('sl-SI', { dateStyle: 'medium', timeStyle: 'short' }).format(res.createdAt)}
+                  {new Intl.DateTimeFormat('sl-SI', { timeZone: TZ, dateStyle: 'medium', timeStyle: 'short' }).format(res.createdAt)}
                 </td>
                 <td class="py-3 px-4 text-center">
                   {res.paymentStatus === 'paid' ? (

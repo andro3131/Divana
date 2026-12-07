@@ -1,5 +1,6 @@
 ---
 import { useTranslations, type Locale } from '../../i18n/ui';
+import { eventKind, KIND_LABELS, DANCE_DISCOUNT_PRICE } from '../../lib/eventKind';
 
 interface Props {
   locale: Locale;
@@ -10,12 +11,20 @@ interface Props {
 
 const { locale, eventId, remainingCapacity, onlinePrice } = Astro.props;
 const t = useTranslations(locale);
-const pairLabel = locale === 'sl' ? 'par' : 'couple';
+const kind = eventKind(eventId);
+const isWorkshop = kind === 'workshop';
+const L = KIND_LABELS[kind][locale];
+const pairLabel = L.unit;
+const nameLabel = isWorkshop ? (locale === 'sl' ? 'Ime in priimek starša' : 'Parent’s full name') : t('reservation.name');
+const messageLabel = isWorkshop
+  ? (locale === 'sl' ? 'Ime in starost otroka (pri več otrocih vse)' : 'Child’s name and age (list all children)')
+  : t('reservation.message');
+const maxQty = Math.min(remainingCapacity, 10);
 ---
 
 <form id="reservation-form" class="space-y-5 max-w-lg mx-auto" data-event-id={eventId} data-locale={locale}>
   <div>
-    <label for="res-name" class="block text-sm font-medium text-dark-200 mb-1.5">{t('reservation.name')}</label>
+    <label for="res-name" class="block text-sm font-medium text-dark-200 mb-1.5">{nameLabel}</label>
     <input
       type="text"
       id="res-name"
@@ -45,23 +54,25 @@ const pairLabel = locale === 'sl' ? 'par' : 'couple';
     />
   </div>
   <div>
-    <label for="res-pairs" class="block text-sm font-medium text-dark-200 mb-1.5">{t('reservation.pairs')}</label>
+    <label for="res-pairs" class="block text-sm font-medium text-dark-200 mb-1.5">{L.count}</label>
     <input
       type="number"
       id="res-pairs"
       name="numberOfPairs"
       min="1"
-      max={remainingCapacity}
+      max={maxQty}
       value="1"
       required
       class="w-full px-4 py-3 bg-dark-800 border border-dark-600 rounded-lg text-dark-50 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition outline-none"
     />
   </div>
   <div>
-    <label for="res-message" class="block text-sm font-medium text-dark-200 mb-1.5">{t('reservation.message')}</label>
+    <label for="res-message" class="block text-sm font-medium text-dark-200 mb-1.5">{messageLabel}</label>
     <textarea
       id="res-message"
       name="message"
+      required={isWorkshop}
+      placeholder={isWorkshop ? (locale === 'sl' ? 'npr. Lana, 4 leta' : 'e.g. Lana, 4 years') : undefined}
       rows="3"
       class="w-full px-4 py-3 bg-dark-800 border border-dark-600 rounded-lg text-dark-50 focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition outline-none resize-none"
     ></textarea>
@@ -76,12 +87,13 @@ const pairLabel = locale === 'sl' ? 'par' : 'couple';
       id="btn-stripe-pay"
       class="w-full py-3.5 px-6 bg-gradient-to-r from-primary-400 to-primary-600 text-dark-950 font-semibold rounded-lg hover:from-primary-300 hover:to-primary-500 transition-all duration-300 transform hover:scale-[1.02] tracking-wider uppercase text-sm flex items-center justify-center gap-2"
       data-base-price={onlinePrice}
-      data-discount-price="4000"
+      data-discount-price={isWorkshop ? onlinePrice : DANCE_DISCOUNT_PRICE}
+      data-kind={kind}
       data-pair-label={pairLabel}
       data-submit-text={t('reservation.submitPay')}
     >
       <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
-      {t('reservation.submitPay')} ({(onlinePrice / 100).toFixed(0)}&euro;/{pairLabel})
+      {isWorkshop && locale === 'sl' ? 'Prijavi in plačaj' : isWorkshop ? 'Register & pay' : t('reservation.submitPay')} ({(onlinePrice / 100).toFixed(0)}&euro;/{pairLabel})
     </button>
   </div>
 
@@ -145,7 +157,10 @@ const pairLabel = locale === 'sl' ? 'par' : 'couple';
   const basePrice = Number(stripeBtn.dataset.basePrice) || 5000;
   const discountPrice = Number(stripeBtn.dataset.discountPrice) || 4000;
   const pairLbl = stripeBtn.dataset.pairLabel || 'par';
-  const submitText = stripeBtn.dataset.submitText || '';
+  const isWorkshop = stripeBtn.dataset.kind === 'workshop';
+  const submitText = isWorkshop
+    ? (form.dataset.locale === 'en' ? 'Register & pay' : 'Prijavi in plačaj')
+    : (stripeBtn.dataset.submitText || '');
   const locale = form.dataset.locale || 'sl';
 
   function updatePrice() {
@@ -156,6 +171,19 @@ const pairLabel = locale === 'sl' ? 'par' : 'couple';
     // Update button text
     const svg = stripeBtn.querySelector('svg')?.outerHTML || '';
     stripeBtn.innerHTML = `${svg} ${submitText} (${unitPrice / 100}€/${pairLbl})`;
+
+    // Delavnica: brez popusta, samo skupni znesek
+    if (isWorkshop) {
+      if (pairs >= 2) {
+        priceInfo.classList.remove('hidden');
+        priceInfo.innerHTML = locale === 'sl'
+          ? `Skupaj: <strong>${total}€</strong>`
+          : `Total: <strong>€${total}</strong>`;
+      } else {
+        priceInfo.classList.add('hidden');
+      }
+      return;
+    }
 
     // Show/hide discount info
     if (pairs >= 2) {

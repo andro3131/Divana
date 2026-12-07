@@ -1,8 +1,15 @@
+import { eventKind, KIND_LABELS, countLabelSl, TZ } from './eventKind';
+
+function escapeHtml(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!)).replace(/\n/g, '<br/>');
+}
+
 interface ConfirmationEmailData {
   email: string;
   name: string;
-  event: { titleSl: string; date: Date; location: string; price: number | null; onlinePrice?: number | null };
+  event: { id: string; titleSl: string; date: Date; location: string; price: number | null; onlinePrice?: number | null };
   numberOfPairs: number;
+  message?: string | null;
   reservationId: string;
   isPaid?: boolean;
   receiptUrl?: string;
@@ -19,7 +26,9 @@ export async function sendConfirmationEmail(data: ConfirmationEmailData) {
   const resend = new Resend(apiKey);
 
   const { email, name, event, numberOfPairs, reservationId, isPaid } = data;
-  const formattedDate = new Intl.DateTimeFormat('sl-SI', {
+  const kind = eventKind(event.id);
+  const L = KIND_LABELS[kind].sl;
+  const formattedDate = new Intl.DateTimeFormat('sl-SI', { timeZone: TZ,
     dateStyle: 'full',
     timeStyle: 'short',
   }).format(new Date(event.date));
@@ -38,11 +47,14 @@ export async function sendConfirmationEmail(data: ConfirmationEmailData) {
           <p style="margin: 4px 0;"><strong style="color: #c9a84c;">Dogodek:</strong> ${event.titleSl}</p>
           <p style="margin: 4px 0;"><strong style="color: #c9a84c;">Datum:</strong> ${formattedDate}</p>
           <p style="margin: 4px 0;"><strong style="color: #c9a84c;">Lokacija:</strong> ${event.location}</p>
-          <p style="margin: 4px 0;"><strong style="color: #c9a84c;">Število parov:</strong> ${numberOfPairs}</p>
+          <p style="margin: 4px 0;"><strong style="color: #c9a84c;">${L.count}:</strong> ${numberOfPairs}</p>
+          ${kind === 'workshop' && data.message
+            ? `<p style="margin: 4px 0;"><strong style="color: #c9a84c;">Otrok/otroci:</strong> ${escapeHtml(data.message)}</p>`
+            : ''}
           ${isPaid && event.onlinePrice
-            ? `<p style="margin: 4px 0;"><strong style="color: #c9a84c;">Cena:</strong> ${(event.onlinePrice / 100).toFixed(0)}&euro; na par</p>`
+            ? `<p style="margin: 4px 0;"><strong style="color: #c9a84c;">Cena:</strong> ${(event.onlinePrice / 100).toFixed(0)}&euro; ${L.per}</p>`
             : event.price
-              ? `<p style="margin: 4px 0;"><strong style="color: #c9a84c;">Cena:</strong> ${(event.price / 100).toFixed(0)}&euro; na par</p>`
+              ? `<p style="margin: 4px 0;"><strong style="color: #c9a84c;">Cena:</strong> ${(event.price / 100).toFixed(0)}&euro; ${L.per}</p>`
               : ''}
           <p style="margin: 4px 0;"><strong style="color: #c9a84c;">Plačilo:</strong> ${isPaid ? 'Plačano online ✓' : 'Plačilo na kraju'}</p>
           <p style="margin: 4px 0;"><strong style="color: #c9a84c;">ID rezervacije:</strong> ${reservationId}</p>
@@ -52,7 +64,7 @@ export async function sendConfirmationEmail(data: ConfirmationEmailData) {
           <a href="${data.receiptUrl}" target="_blank" style="display: inline-block; background: #c9a84c; color: #0a1720; padding: 12px 28px; border-radius: 8px; text-decoration: none; font-weight: bold;">Potrdilo plačila (PDF)</a>
         </div>
         ` : ''}
-        <p>Veselimo se vašega obiska!</p>
+        <p>${kind === 'workshop' ? 'Veselimo se srečanja z vašim malčkom!' : 'Veselimo se vašega obiska!'}</p>
         <p style="margin-top: 24px; color: #7a9cb2;">Lep pozdrav,<br/>Divana - Maja Marinčič</p>
       </div>
     `,
@@ -70,7 +82,9 @@ export async function sendReservationNotification(data: ConfirmationEmailData) {
   const resend = new Resend(apiKey);
 
   const { name, email, event, numberOfPairs, reservationId, isPaid } = data;
-  const formattedDate = new Intl.DateTimeFormat('sl-SI', {
+  const kind = eventKind(event.id);
+  const L = KIND_LABELS[kind].sl;
+  const formattedDate = new Intl.DateTimeFormat('sl-SI', { timeZone: TZ,
     dateStyle: 'full',
     timeStyle: 'short',
   }).format(new Date(event.date));
@@ -86,7 +100,7 @@ export async function sendReservationNotification(data: ConfirmationEmailData) {
     from: 'Divana <info@divana.si>',
     replyTo: 'carobnizvok@gmail.com',
     to: 'divana.essence@gmail.com',
-    subject: `Nova rezervacija: ${name} (${numberOfPairs} ${numberOfPairs === 1 ? 'par' : 'parov'}) - ${event.titleSl}`,
+    subject: `${kind === 'workshop' ? 'Nova prijava' : 'Nova rezervacija'}: ${name} (${numberOfPairs} ${countLabelSl(kind, numberOfPairs)}) - ${event.titleSl}`,
     html: `
       <div style="font-family: 'Helvetica Neue', sans-serif; max-width: 600px; margin: 0 auto; background: #0a1720; color: #e8eef2; padding: 40px; border-radius: 12px;">
         <h1 style="color: #c9a84c; font-size: 24px; margin-bottom: 24px;">Nova rezervacija!</h1>
@@ -96,8 +110,9 @@ export async function sendReservationNotification(data: ConfirmationEmailData) {
           <p style="margin: 4px 0;"><strong style="color: #c9a84c;">Dogodek:</strong> ${event.titleSl}</p>
           <p style="margin: 4px 0;"><strong style="color: #c9a84c;">Datum:</strong> ${formattedDate}</p>
           <p style="margin: 4px 0;"><strong style="color: #c9a84c;">Lokacija:</strong> ${event.location}</p>
-          <p style="margin: 4px 0;"><strong style="color: #c9a84c;">Število parov:</strong> ${numberOfPairs}</p>
-          <p style="margin: 4px 0;"><strong style="color: #c9a84c;">Cena:</strong> ${pricePerPair} na par</p>
+          <p style="margin: 4px 0;"><strong style="color: #c9a84c;">${L.count}:</strong> ${numberOfPairs}</p>
+          <p style="margin: 4px 0;"><strong style="color: #c9a84c;">Cena:</strong> ${pricePerPair} ${L.per}</p>
+          ${data.message ? `<p style="margin: 4px 0;"><strong style="color: #c9a84c;">${kind === 'workshop' ? 'Otrok/otroci' : 'Sporočilo'}:</strong> ${escapeHtml(data.message)}</p>` : ''}
           <p style="margin: 4px 0;"><strong style="color: #c9a84c;">Plačilo:</strong> ${paymentLabel}</p>
           <p style="margin: 4px 0;"><strong style="color: #c9a84c;">ID:</strong> ${reservationId}</p>
         </div>

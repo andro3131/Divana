@@ -75,6 +75,7 @@ export const POST: APIRoute = async ({ request }) => {
               name: reservation.name,
               event: eventData,
               numberOfPairs: reservation.numberOfPairs,
+              message: reservation.message,
               reservationId,
               isPaid: true,
               receiptUrl,

@@ -2,6 +2,7 @@ export const prerender = false;
 
 import type { APIRoute } from 'astro';
 import { db, Event, Reservation, eq, sql, gte } from 'astro:db';
+import { eventKind } from '../../../lib/eventKind';
 
 export const GET: APIRoute = async () => {
   const events = await db
@@ -14,6 +15,7 @@ export const GET: APIRoute = async () => {
       date: Event.date,
       location: Event.location,
       price: Event.price,
+      onlinePrice: Event.onlinePrice,
       capacity: Event.capacity,
       imageUrl: Event.imageUrl,
     })
@@ -37,6 +39,7 @@ export const GET: APIRoute = async () => {
 
       return {
         ...event,
+        kind: eventKind(event.id),
         reservedPairs: totalPairs,
         remainingCapacity: event.capacity - totalPairs,
       };

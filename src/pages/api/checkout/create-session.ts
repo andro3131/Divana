@@ -4,6 +4,7 @@ import type { APIRoute } from 'astro';
 import { db, Reservation, Event, eq, sql } from 'astro:db';
 import { nanoid } from 'nanoid';
 import { getStripe } from '../../../lib/stripe';
+import { eventKind, unitPriceFor, TZ } from '../../../lib/eventKind';
 
 export const POST: APIRoute = async ({ request }) => {
   try {
@@ -19,7 +20,7 @@ export const POST: APIRoute = async ({ request }) => {
 
     if (numberOfPairs < 1 || numberOfPairs > 10) {
       return new Response(
-        JSON.stringify({ error: 'Neveljavno število parov.' }),
+        JSON.stringify({ error: 'Neveljavno število.' }),
         { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
@@ -29,6 +30,14 @@ export const POST: APIRoute = async ({ request }) => {
       return new Response(
         JSON.stringify({ error: 'Dogodek ne obstaja ali nima online cene.' }),
         { status: 404, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const kind = eventKind(event.id);
+    if (kind === 'workshop' && !message?.trim()) {
+      return new Response(
+        JSON.stringify({ error: 'Vpišite ime in starost otroka.' }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
@@ -70,8 +79,8 @@ export const POST: APIRoute = async ({ request }) => {
     const stripe = getStripe();
     const eventTitle = locale === 'en' && event.titleEn ? event.titleEn : event.titleSl;
 
-    // Volume discount: 40€/pair for 2+ pairs, otherwise 50€/pair
-    const unitPrice = numberOfPairs >= 2 ? 4000 : event.onlinePrice;
+    // Količinski popust samo za plesne večere (40 €/par za 2+ para); delavnica: fiksna cena na otroka
+    const unitPrice = unitPriceFor(kind, event.onlinePrice, Number(numberOfPairs));
 
     const session = await stripe.checkout.sessions.create({
       mode: 'payment',
@@ -83,7 +92,7 @@ export const POST: APIRoute = async ({ request }) => {
             currency: 'eur',
             product_data: {
               name: eventTitle,
-              description: `${new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'sl-SI', { dateStyle: 'long', timeStyle: 'short' }).format(new Date(event.date))} · ${event.location}`,
+              description: `${new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'sl-SI', { timeZone: TZ, dateStyle: 'long', timeStyle: 'short' }).format(new Date(event.date))} · ${event.location}`,
             },
             unit_amount: unitPrice,
           },

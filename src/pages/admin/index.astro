@@ -1,6 +1,7 @@
 ---
 export const prerender = false;
 
+import { TZ } from '../../lib/eventKind';
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { db, Event, Reservation, ContactMessage, eq, sql } from 'astro:db';
 
@@ -74,12 +75,12 @@ const messages = await db
               <tr class="border-b border-dark-800 hover:bg-dark-800/50 transition-colors">
                 <td class="py-3 px-4 text-dark-100">{event.titleSl}</td>
                 <td class="py-3 px-4 text-dark-300">
-                  {new Intl.DateTimeFormat('sl-SI', { dateStyle: 'medium', timeStyle: 'short' }).format(event.date)}
+                  {new Intl.DateTimeFormat('sl-SI', { timeZone: TZ, dateStyle: 'medium', timeStyle: 'short' }).format(event.date)}
                 </td>
                 <td class="py-3 px-4 text-dark-300">{event.location}</td>
                 <td class="py-3 px-4 text-center">
                   <span class="text-primary-400">{event.reservedPairs}</span>
-                  <span class="text-dark-500"> parov ({event.reservationCount} rez.)</span>
+                  <span class="text-dark-500"> mest ({event.reservationCount} rez.)</span>
                 </td>
                 <td class="py-3 px-4 text-center">
                   <span class={event.remainingCapacity <= 0 ? 'text-red-400' : 'text-green-400'}>
@@ -118,7 +119,7 @@ const messages = await db
               <div class="flex items-center justify-between mb-2">
                 <span class="text-dark-100 font-medium">{msg.name}</span>
                 <span class="text-dark-500 text-xs">
-                  {new Intl.DateTimeFormat('sl-SI', { dateStyle: 'medium', timeStyle: 'short' }).format(msg.createdAt)}
+                  {new Intl.DateTimeFormat('sl-SI', { timeZone: TZ, dateStyle: 'medium', timeStyle: 'short' }).format(msg.createdAt)}
                 </span>
               </div>
               <p class="text-dark-400 text-xs mb-1">{msg.email}</p>

@@ -1,15 +1,12 @@
 ---
+export const prerender = false;
+
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ReservationForm from '../../components/forms/ReservationForm.astro';
 import { db, Event, Reservation, eq, sql } from 'astro:db';
 import { useTranslations } from '../../i18n/ui';
+import { eventKind, KIND_LABELS, TZ } from '../../lib/eventKind';
 
-export async function getStaticPaths() {
-  const events = await db.select().from(Event).where(eq(Event.isPublished, true));
-  return events.map((event) => ({
-    params: { eventid: event.id },
-  }));
-}
 
 const { eventid } = Astro.params;
 const locale = 'sl' as const;
@@ -26,8 +23,9 @@ const [{ totalPairs }] = await db
   .where(sql`${Reservation.eventId} = ${eventid!} AND ${Reservation.status} = 'confirmed'`);
 
 const remaining = event.capacity - totalPairs;
+const L = KIND_LABELS[eventKind(event.id)].sl;
 
-const dateStr = new Intl.DateTimeFormat('sl-SI', {
+const dateStr = new Intl.DateTimeFormat('sl-SI', { timeZone: TZ,
   dateStyle: 'full',
   timeStyle: 'short',
 }).format(event.date);
@@ -55,7 +53,7 @@ const dateStr = new Intl.DateTimeFormat('sl-SI', {
           {event.location}
         </p>
         {event.price && (
-          <p class="text-lg font-semibold text-primary-300">{(event.price / 100).toFixed(0)}&euro; na par</p>
+          <p class="text-lg font-semibold text-primary-300">{(event.price / 100).toFixed(0)}&euro; {L.per}</p>
         )}
         <p class="text-primary-400 font-semibold mt-2">Še {remaining} prostih mest</p>
       </div>
