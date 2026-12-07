@@ -5,6 +5,7 @@ import { db, Reservation, Event, eq, sql } from 'astro:db';
 import { nanoid } from 'nanoid';
 import { getStripe } from '../../../lib/stripe';
 import { eventKind, unitPriceFor, TZ } from '../../../lib/eventKind';
+import { ensureWorkshopEvent } from '../../../lib/ensureWorkshop';
 
 export const POST: APIRoute = async ({ request }) => {
   try {
@@ -25,6 +26,7 @@ export const POST: APIRoute = async ({ request }) => {
       );
     }
 
+    await ensureWorkshopEvent();
     const [event] = await db.select().from(Event).where(eq(Event.id, eventId));
     if (!event || !event.onlinePrice) {
       return new Response(

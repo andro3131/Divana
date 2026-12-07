@@ -661,7 +661,7 @@ const c = sl
     }
     if (cta) { cta.href = `${base}/${ev.id}`; cta.hidden = false; }
     if (soon) soon.hidden = true;
-    if (limited) {
+    if (limited && ev.capacity < 1000) { // 1000+ = brez omejitve (UNLIMITED_CAPACITY)
       limited.hidden = false;
       limited.innerHTML = lang === 'en'
         ? `Limited places! <span style="-webkit-text-fill-color:#E2C77A; color:#E2C77A;">(${ev.remainingCapacity} left)</span>`

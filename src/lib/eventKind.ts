@@ -54,3 +54,9 @@ export function parseLjubljanaLocal(value: string): Date {
   const offsetMin = m ? (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3] ?? 0)) : 60;
   return new Date(asUtc.getTime() - offsetMin * 60_000);
 }
+
+// Kapaciteta ≥ 1000 pomeni »brez omejitve« — na strani se ne izpisuje števila prostih mest
+export const UNLIMITED_CAPACITY = 1000;
+export function isUnlimited(capacity: number): boolean {
+  return capacity >= UNLIMITED_CAPACITY;
+}

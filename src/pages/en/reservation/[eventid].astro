@@ -5,13 +5,15 @@ import BaseLayout from '../../../layouts/BaseLayout.astro';
 import ReservationForm from '../../../components/forms/ReservationForm.astro';
 import { db, Event, Reservation, eq, sql } from 'astro:db';
 import { useTranslations } from '../../../i18n/ui';
-import { eventKind, KIND_LABELS, TZ } from '../../../lib/eventKind';
+import { eventKind, KIND_LABELS, TZ, isUnlimited } from '../../../lib/eventKind';
+import { ensureWorkshopEvent } from '../../../lib/ensureWorkshop';
 
 
 const { eventid } = Astro.params;
 const locale = 'en' as const;
 const t = useTranslations(locale);
 
+await ensureWorkshopEvent();
 const [event] = await db.select().from(Event).where(eq(Event.id, eventid!));
 if (!event) {
   return Astro.redirect('/en/');
@@ -51,7 +53,7 @@ const dateStr = new Intl.DateTimeFormat('en-GB', { timeZone: TZ,
         {event.price && (
           <p class="text-lg font-semibold text-primary-300">{(event.price / 100).toFixed(0)}&euro; {L.per}</p>
         )}
-        <p class="text-primary-400 font-semibold mt-2">{remaining} spots remaining</p>
+        {!isUnlimited(event.capacity) && (<p class="text-primary-400 font-semibold mt-2">{remaining} spots remaining</p>)}
       </div>
 
       {description && (

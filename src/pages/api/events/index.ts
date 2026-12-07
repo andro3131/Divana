@@ -3,8 +3,10 @@ export const prerender = false;
 import type { APIRoute } from 'astro';
 import { db, Event, Reservation, eq, sql, gte } from 'astro:db';
 import { eventKind } from '../../../lib/eventKind';
+import { ensureWorkshopEvent } from '../../../lib/ensureWorkshop';
 
 export const GET: APIRoute = async () => {
+  await ensureWorkshopEvent();
   const events = await db
     .select({
       id: Event.id,
