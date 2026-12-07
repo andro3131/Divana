@@ -1,7 +1,7 @@
 ---
 // Glasbena delavnica Čarobni zvok (15. 12. 2026) — v slogu arhivirane sekcije DanceInfo.
 // Prijava in plačilo prek istega Stripe sistema kot plesni večeri; dogodek ima ID s predpono »delavnica-«.
-// Sekcija se sama umakne po data-until.
+// Blok je pod »Prihajajoči dogodki« v DanceEvenings; sam se umakne po data-until.
 import type { Locale } from '../../i18n/ui';
 import KidsMusicFigure from '../ui/KidsMusicFigure.astro';
 
@@ -23,7 +23,7 @@ const c = sl
       dateLabel: 'Datum', dateValue: 'Torek, 15. december 2026',
       timeLabel: 'Ura', timeValue: '15.15–16.00',
       locationLabel: 'Lokacija', locationValue: 'Vrtec Deteljica, Mirna',
-      musicLabel: 'Vodi', musicValue: 'Maja Marinčič – Divana, s kitaro',
+      musicLabel: 'Vodi', musicValue: 'Maja Marinčič – Divana',
       priceLabel: 'Cena', priceValue: '20 € na otroka',
       priceSub: 'Delavnica je odprta za vse otroke.',
       cta: 'Prijavi otroka',
@@ -40,7 +40,7 @@ const c = sl
       dateLabel: 'Date', dateValue: 'Tuesday, 15 December 2026',
       timeLabel: 'Time', timeValue: '3.15–4.00 pm',
       locationLabel: 'Location', locationValue: 'Vrtec Deteljica (kindergarten), Mirna',
-      musicLabel: 'Led by', musicValue: 'Maja Marinčič – Divana, with guitar',
+      musicLabel: 'Led by', musicValue: 'Maja Marinčič – Divana',
       priceLabel: 'Price', priceValue: '€20 per child',
       priceSub: 'Open to all children.',
       cta: 'Register a child',
@@ -49,8 +49,8 @@ const c = sl
     };
 ---
 
-<section id={sl ? 'delavnica' : 'workshop'} class="workshop-section py-24 px-4 md:px-8 bg-dark-900" data-until="2026-12-16T00:00:00+01:00">
-  <div class="max-w-[1300px] mx-auto">
+<div id={sl ? 'delavnica' : 'workshop'} class="workshop-section mb-10" data-until="2026-12-16T00:00:00+01:00">
+  <div>
     <!-- Outer glow wrapper -->
     <div class="di-glow-wrap">
       <div class="di-banner" data-animate>
@@ -196,7 +196,7 @@ const c = sl
       </div>
     </div>
   </div>
-</section>
+</div>
 
 <style>
   /* Outer glow that pulses and shifts color */
